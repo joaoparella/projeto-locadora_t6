@@ -101,10 +101,12 @@ export class FilmesArmazenados {
                 if (chave === 'id') {
                     return
                 }
+                else if (valor === undefined) return;
 
                 (filme as any)[chave] = valor;
             }
         )
+        
         return filme;
     }
 
