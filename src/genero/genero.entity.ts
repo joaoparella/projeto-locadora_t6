@@ -1,4 +1,5 @@
 import { Column, Entity, OneToMany, PrimaryColumn } from "typeorm";
+import { FILME } from "../filme/filme.entity.js";
 
 @Entity()
 export class GENERO {
@@ -11,4 +12,6 @@ export class GENERO {
     @Column({length: 100})
     DESCRICAO : string;
 
+    @OneToMany(() => FILME, filme => filme.genero)
+    filmes: FILME[];
 }

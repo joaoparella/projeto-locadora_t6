@@ -1,89 +1,58 @@
-import { Injectable } from "@nestjs/common";
-import { Filme } from "./filme.entity.js";
+import { Inject, Injectable } from "@nestjs/common";
+import { FILME } from "./filme.entity.js";
 import { v4 as uuid } from 'uuid';
 import { criaFilmeDTO } from "./dto/criaFilme.dto.js";
 import { alteraFilmeDTO } from "./dto/alteraFilme.dto.js";
+import { In, Repository } from "typeorm";
+import { GENERO } from "../genero/genero.entity.js";
+import { GeneroService } from "../genero/genero.service.js";
 
 @Injectable()
-export class FilmesArmazenados {
-    #filmes: Filme[] = [];
+export class FilmeService {
+     constructor(
+            @Inject('FILME_REPOSITORY')
+            private filmeRepository: Repository<FILME>,
+            @Inject('GENERO_REPOSITORY')
+            private generoRepository: Repository<GENERO>,
+            private readonly generoService: GeneroService
+    ) {}
 
 
     async AdicionarFilme(dadosFilme: criaFilmeDTO) {
-        //TODO: Criar integração com API
-        let dados = await this.importarDadosExternos(dadosFilme.nome)
-        let dadosTMDB = await this.buscarFilmeNoTmdb(dadosFilme.nome)
-        let filme = new Filme(uuid(), dadosFilme.nome,
-            dados.duracao, dados.sinopse, dados.ano
-        )
-        this.#filmes.push(filme);
-        return filme.id
-    }
+        let filme = new FILME();
+        filme.ID = uuid()
+        filme.NOME = dadosFilme.NOME;
+        filme.DURACAO = dadosFilme.DURACAO;
+        filme.ANO = dadosFilme.ANO;
+        filme.SINOPSE = dadosFilme.SINOPSE;
+        filme.genero = await this.generoService.localizaNome(dadosFilme.GENERO)
 
-    async importarDadosExternos(nomeBusca: string) {
-        const resposta = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(nomeBusca)}`);
-
-
-        if (!resposta.ok) throw new Error('Obra não encontrada na TVMaze');
-        
-        const dados = await resposta.json();
-        return {
-            nome: dados.name,
-            ano: dados.premiered ? new Date(dados.premiered).getFullYear() : 2020,
-            duracao: dados.runtime || 60,
-            sinopse: dados.summary ? dados.summary.replace(/<[^>]*>?/gm, '') : ''
-        };
-    }
-
-    async buscarFilmeNoTmdb(titulo: string) {
-        // Substitua pelo seu Bearer Token do TMDB (ou configure no .env)
-        const bearerToken = process.env.TMDB_BEARER_TOKEN || 'testes' ;
-        const url = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(titulo)}&language=pt-BR`;
-        const resposta = await fetch(url, {
-            method: 'GET',
-            headers: {
-                // Aqui está a aplicação prática do Bearer Token:
-                'Authorization': `Bearer ${bearerToken}`,
-                'Accept': 'application/json',
-            },
+        return this.filmeRepository.save(filme)
+        .then((result)=> {
+            return filme.ID
+        })
+        .catch((error)=>{
+            throw new Error('Erro ao inserir filme:',error.message);
         });
-        if (!resposta.ok) {
-            if (resposta.status === 401) {
-                throw new Error('Autenticação falhou: Bearer Token inválido ou não informado.');
-            }
-            throw new Error('Erro ao consultar a API do TMDB.');
-        }
-        const dados = await resposta.json();
-        const item = dados.results?.[0]; // Pega o resultado mais relevante
-        if (!item) {
-            throw new Error(`Nenhum filme encontrado com o título "${titulo}".`);
-        }
-        // Adaptador: traduz o formato do TMDB para os atributos da classe Filme do seu projeto
-        return {
-            nome: item.title,
-            sinopse: item.overview || 'Sem sinopse disponível em português.',
-            ano: item.release_date ? parseInt(item.release_date.split('-')[0], 10) : new Date().getFullYear(),
-            duracao: 120, // Duração padrão estimada (ou consultada via rota detalhada /movie/{id})
-            poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
-            nota: item.vote_average,
-        };
     }
 
 
     async removeFilme(id: string) {
-        const filme = this.pesquisaId(id);
+        const filme =  await this.pesquisaId(id);
 
-        this.#filmes = this.#filmes.filter(
-            filmesalvo => filmesalvo.id !== id
-        )
-
-        return filme
+        return this.filmeRepository.remove(filme)
+        .then((result)=> {
+            return filme;
+        })
+        .catch((error)=>{
+            throw new Error('Erro ao excluir filme:',error.message);
+        });
     }
 
-    pesquisaId(id: string) {
-        const possivelfilme = this.#filmes.find(
-            filmesalvo => filmesalvo.id === id
-        );
+    async pesquisaId(id: string) {
+        const possivelfilme = await this.filmeRepository.findOne({
+            where: { ID: id },
+        });
 
         if (!possivelfilme) {
             throw new Error('filme não encontrado');
@@ -92,26 +61,35 @@ export class FilmesArmazenados {
         return possivelfilme
     }
 
-    alteraFilme(id: string, dadosNovos: alteraFilmeDTO) {
-        const filme = this.pesquisaId(id);
+    async alteraFilme(id: string, dadosNovos: alteraFilmeDTO) {
+        const filme = await this.pesquisaId(id);
 
         Object.entries(dadosNovos).forEach(
-            ([chave, valor]) => {
+            async ([chave, valor]) => {
 
                 if (chave === 'id') {
                     return
+                }
+                else if(chave === 'GENERO'){
+                    filme.genero = await this.generoService.localizaNome(valor)
                 }
                 else if (valor === undefined) return;
 
                 (filme as any)[chave] = valor;
             }
         )
+        return this.filmeRepository.save(filme)
+        .then((result)=> {
+            return filme.ID;
+        })
+        .catch((error)=>{
+            throw new Error('Erro ao alterar filme:',error.message);
+        });
         
-        return filme;
     }
 
     retornaFilmes(){
-        return this.#filmes;
+        return this.filmeRepository.find();
     }
 
 

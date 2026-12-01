@@ -1,11 +1,18 @@
 import { Module } from '@nestjs/common';
 import { FilmeController } from './filme.controller.js';
-import { FilmesArmazenados } from './filme.service.js';
+import { FilmeService } from './filme.service.js';
+import { dataBaseModule } from '../database/database.module.js';
+import { filmeProviders } from './filme.providers.js';
+import { generoProviders } from '../genero/genero.providers.js';
+import { GeneroService } from '../genero/genero.service.js';
 
 @Module({
-  imports: [],
+  imports: [dataBaseModule],
   controllers: [FilmeController],
-  providers: [FilmesArmazenados],
+  providers: [ ...filmeProviders,
+      FilmeService,
+      ...generoProviders,
+      GeneroService],
 })
 export class FilmesModule {}
 

@@ -8,7 +8,7 @@ export class alteraFilmeDTO{
             example: 'A volta dos que não foram',
             description: 'tipo: string; Nome do filme para identificação em formularios e telas'
         })
-    nome: string;
+    NOME: string;
 
     @IsNumber()
     @IsOptional()
@@ -16,7 +16,7 @@ export class alteraFilmeDTO{
             example: 120,
             description: 'tipo: number; Duração do filme para identificação em formularios e telas'
         })
-    duracao: number;
+    DURACAO: number;
 
     @IsString()
     @IsOptional()
@@ -24,7 +24,7 @@ export class alteraFilmeDTO{
             example: 'Um filme que fala sobre a volta dos que não foram a lugar nenhum',
             description: 'tipo: string; Sinopse do filme para identificação em formularios e telas'
         })
-    sinopse: string;
+    SINOPSE: string;
 
     @IsNumber()
     @IsOptional()
@@ -32,5 +32,13 @@ export class alteraFilmeDTO{
             example: 1990,
             description: 'tipo: number; Ano do filme para identificação em formularios e telas'
         })
-    ano: number;
+    ANO: number;
+
+    @IsString()
+    @IsOptional()
+    @ApiPropertyOptional({
+            example: 'TERROR',
+            description: 'tipo: string; nome do genero do filme'
+        })
+    GENERO: string;
 }
