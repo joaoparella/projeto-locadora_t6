@@ -15,7 +15,6 @@ export const dataBaseProviders = [
         entities: [
           'dist/**/*.entity.js',
         ],
-        synchronize: false,
       });
       return dataSource.initialize();
     },

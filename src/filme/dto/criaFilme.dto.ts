@@ -26,7 +26,7 @@ export class criaFilmeDTO{
     @IsNumber()
     @ApiProperty({
                 example: 1990,
-                description: 'tipo: number; Ano do filme para identificação em formularios e telas'
+                description: 'tipo: number; Ano  do filme para identificação em formularios e telas'
             })
     ANO: number;
 

@@ -12,11 +12,14 @@ export class FILME{
     @Column('int')
     DURACAO: number;
 
-    @Column({length: 250})
+    @Column('text')
     SINOPSE: string;
 
     @Column('int')
     ANO: number;
+
+    @Column('int')
+    teste: number;
 
     @ManyToOne(() => GENERO, genero => genero.filmes)
     @JoinColumn({name : 'IDGENERO', referencedColumnName:'ID'})
