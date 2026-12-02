@@ -15,15 +15,15 @@ export class UsuarioController{
 
     @Post('/login')
     async loginUsuario(@Body() login:LoginUsuarioDTO){
-        const usuario = await this.usuarios.validaLogin(login.email, login.senha);
+        const usuario = await this.usuarios.validaLogin(login.EMAIL, login.SENHA);
         if (usuario){
             return {
                 message: "Login efetuado com sucesso",
                 usuario: {
-                    id: usuario.id,
-                    nome: usuario.nome,
-                    email: usuario.email,
-                    cidade: usuario.cidade
+                    ID: usuario.ID,
+                    NOME: usuario.pessoa?.NOME,
+                    EMAIL: usuario.EMAIL,
+                    CIDADE: usuario.CIDADE
                 }
             };
         } else {
@@ -71,7 +71,7 @@ export class UsuarioController{
         // }*/
         
 
-        let retorno = this.usuarios.adicionaUsuario(dadosUsuario);
+        let retorno = await this.usuarios.adicionaUsuario(dadosUsuario);
         if (retorno){
             return {
                 message:"cadastro efetuado com sucesso",
@@ -89,14 +89,14 @@ export class UsuarioController{
     async retornarUsuarios(){
         return {
             message:"Consulta efetuada",
-            usuarios: this.usuarios.retornaUsuarios()
+            usuarios: await this.usuarios.retornaUsuarios()
         }
     }
 
     @Get('/:id')
     async retornarUsuarioID(@Param('id') id: string){
        // fazer consulta por id
-       let resultado = this.usuarios.retornaUsuarioID(id);
+       let resultado = await this.usuarios.retornaUsuarioID(id);
 
        if (resultado){
             return {

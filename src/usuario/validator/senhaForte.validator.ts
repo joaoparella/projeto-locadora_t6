@@ -7,6 +7,9 @@ import zxcvbn from 'zxcvbn';
 export class senhaForteValidator implements ValidatorConstraintInterface{
     constructor(){}
     async validate(value: any, validationArguments?: ValidationArguments): Promise<boolean> {
+        if (typeof value !== 'string') {
+            return false;
+        }
         const result = zxcvbn(value)
         var validarSenha = (result.score >= 3)
         return validarSenha
