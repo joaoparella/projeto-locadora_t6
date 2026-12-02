@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from "@nestjs/common";
 import { usuariosCadastrados } from "./usuario.service.js";
 import { criaUsuarioDTO } from "./dto/criaUsuario.dto.js";
 import { alteraUsuarioDTO } from "./dto/alteraUsuario.dto.js";
 import { LoginUsuarioDTO } from "./dto/login.dto.js";
-import { ApiCreatedResponse, ApiTags } from "@nestjs/swagger";
+import { ApiCreatedResponse, ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
 
 
 @ApiTags('usuarios')
@@ -91,6 +91,60 @@ export class UsuarioController{
             message:"Consulta efetuada",
             usuarios: await this.usuarios.retornaUsuarios()
         }
+    }
+
+    @Get('/relatorio/por-cidade')
+    @ApiOperation({ summary: 'Relatório 1 (Repository.find + Like + select): usuários filtrados por cidade' })
+    @ApiQuery({ name: 'cidade', required: false, example: 'BAURU' })
+    async relatorioPorCidade(@Query('cidade') cidade?: string){
+        return {
+            metodo: 'Repository.find()',
+            dados: await this.usuarios.relatorioPorCidade(cidade)
+        };
+    }
+
+    @Get('/relatorio/completo')
+    @ApiOperation({ summary: 'Relatório 2 (QueryBuilder + leftJoinAndSelect + filtros dinâmicos): usuários com dados de pessoa' })
+    @ApiQuery({ name: 'pais', required: false, example: 'BRASIL' })
+    @ApiQuery({ name: 'nome', required: false, example: 'JOAO' })
+    async relatorioCompleto(@Query('pais') pais?: string, @Query('nome') nome?: string){
+        return {
+            metodo: 'QueryBuilder (getMany)',
+            dados: await this.usuarios.relatorioCompletoQueryBuilder(pais, nome)
+        };
+    }
+
+    @Get('/relatorio/por-pais')
+    @ApiOperation({ summary: 'Relatório 3 (QueryBuilder + GROUP BY + COUNT + getRawMany): total de usuários por país' })
+    async relatorioPorPais(){
+        return {
+            metodo: 'QueryBuilder (GROUP BY + getRawMany)',
+            dados: await this.usuarios.relatorioAgrupadoPorPais()
+        };
+    }
+
+    @Get('/relatorio/assinaturas-ativas')
+    @ApiOperation({ summary: 'Relatório 4 (QueryBuilder + paginação + getManyAndCount): usuários com assinatura ativa' })
+    @ApiQuery({ name: 'pagina', required: false, example: 1 })
+    @ApiQuery({ name: 'limite', required: false, example: 10 })
+    async relatorioAssinaturasAtivas(@Query('pagina') pagina?: string, @Query('limite') limite?: string){
+        return {
+            metodo: 'QueryBuilder (getManyAndCount + paginação)',
+            ...(await this.usuarios.relatorioAssinaturasAtivas(
+                pagina ? Number(pagina) : 1,
+                limite ? Number(limite) : 10,
+            ))
+        };
+    }
+
+    @Get('/relatorio/sql-puro')
+    @ApiOperation({ summary: 'Relatório 5 (SQL puro com repository.query): usuários + pessoa + total de aluguéis' })
+    @ApiQuery({ name: 'cidade', required: false, example: 'BAURU' })
+    async relatorioSqlPuro(@Query('cidade') cidade?: string){
+        return {
+            metodo: 'SQL Puro (repository.query)',
+            dados: await this.usuarios.relatorioAlugueisSqlPuro(cidade)
+        };
     }
 
     @Get('/:id')

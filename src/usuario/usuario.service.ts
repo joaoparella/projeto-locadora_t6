@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { Repository } from "typeorm";
+import { Like, Repository } from "typeorm";
 import { v4 as uuid } from 'uuid';
 import { USUARIO } from "./usuario.entity.js";
 import { criaUsuarioDTO } from "./dto/criaUsuario.dto.js";
@@ -15,7 +15,7 @@ export class usuariosCadastrados {
         @Inject('PESSOA_REPOSITORY')
         private pessoaRepository: Repository<PESSOA>,
         private readonly pessoaService: PessoaService,
-    ) {}
+    ) { }
 
     async adicionaUsuario(dadosUsuario: criaUsuarioDTO): Promise<string> {
         const usuario = new USUARIO();
@@ -170,5 +170,152 @@ export class usuariosCadastrados {
         } catch {
             return null;
         }
+    }
+
+    // =========================================================================
+    // RELATÓRIOS — EXEMPLOS DAS DIFERENTES FORMAS DE FAZER SELECT NO TYPEORM
+    // =========================================================================
+
+    /**
+     * FORMA 1: Repository.find() com `select`, `where` (operador Like), `relations` e `order`.
+     * Ideal para consultas simples sem precisar escrever SQL manualmente.
+     */
+    async relatorioPorCidade(cidade?: string): Promise<USUARIO[]> {
+        return this.usuarioRepository.find({
+            select: {
+                ID: true,
+                EMAIL: true,
+                TELEFONE: true,
+                CIDADE: true,
+                ENDERECO: true,
+                CEP: true,
+                ASSINATURA: true,
+                pessoa: {
+                    ID: true,
+                    NOME: true,
+                    PAIS: true,
+                },
+            },
+            relations: { pessoa: true },
+            where: cidade ? { CIDADE: Like(`%${cidade}%`) } : undefined,
+            order: {
+                CIDADE: 'ASC',
+                EMAIL: 'ASC',
+            },
+        });
+    }
+
+    /**
+     * FORMA 2: QueryBuilder com `leftJoinAndSelect`, `select` parcial e filtros dinâmicos (`andWhere`).
+     * Ideal para consultas com filtros opcionais e joins mais flexíveis.
+     */
+    async relatorioCompletoQueryBuilder(pais?: string, nome?: string): Promise<USUARIO[]> {
+        const qb = this.usuarioRepository
+            .createQueryBuilder('u')
+            .leftJoinAndSelect('u.pessoa', 'p')
+            .select([
+                'u.ID',
+                'u.EMAIL',
+                'u.CIDADE',
+                'u.TELEFONE',
+                'u.ASSINATURA',
+                'p.ID',
+                'p.NOME',
+                'p.NASCIMENTO',
+                'p.PAIS',
+            ]);
+
+        if (pais) {
+            qb.andWhere('p.PAIS LIKE :pais', { pais: `%${pais}%` });
+        }
+
+        if (nome) {
+            qb.andWhere('p.NOME LIKE :nome', { nome: `%${nome}%` });
+        }
+
+        return qb.orderBy('p.NOME', 'ASC').getMany();
+    }
+
+    /**
+     * FORMA 3: QueryBuilder com agregação (`COUNT`, `GROUP BY`) e `getRawMany()`.
+     * Usa `getRawMany()` porque o resultado tem colunas calculadas/aliases que não pertencem à Entity.
+     */
+    async relatorioAgrupadoPorPais(): Promise<Array<{ PAIS: string; TOTAL_USUARIOS: string }>> {
+        return this.usuarioRepository
+            .createQueryBuilder('u')
+            .innerJoin('u.pessoa', 'p')
+            .select('p.PAIS', 'PAIS')
+            .addSelect('COUNT(u.ID)', 'TOTAL_USUARIOS')
+            .groupBy('p.PAIS')
+            .orderBy('TOTAL_USUARIOS', 'DESC')
+            .getRawMany();
+    }
+
+    /**
+     * FORMA 4: QueryBuilder com filtro de data (`IS NOT NULL` + `>=`), paginação (`skip`/`take`)
+     * e `getManyAndCount()` para retornar registros e total em uma única operação.
+     */
+    async relatorioAssinaturasAtivas(pagina = 1, limite = 10) {
+        const page = Math.max(1, pagina);
+        const take = Math.max(1, limite);
+
+        const [usuarios, total] = await this.usuarioRepository
+            .createQueryBuilder('u')
+            .leftJoinAndSelect('u.pessoa', 'p')
+            .select([
+                'u.ID',
+                'u.EMAIL',
+                'u.CIDADE',
+                'u.ASSINATURA',
+                'p.ID',
+                'p.NOME',
+                'p.PAIS',
+            ])
+            .where('u.ASSINATURA IS NOT NULL')
+            .andWhere('u.ASSINATURA >= :hoje', { hoje: new Date() })
+            .orderBy('u.ASSINATURA', 'DESC')
+            .skip((page - 1) * take)
+            .take(take)
+            .getManyAndCount();
+
+        return {
+            pagina: page,
+            limite: take,
+            total,
+            dados: usuarios,
+        };
+    }
+
+    /**
+     * FORMA 5: SQL Puro (Raw Query) com `repository.query(sql, params)`.
+     * Ideal para relatórios analíticos complexos ou joins com tabelas que ainda não têm Entity (ex.: `aluguel`).
+     * Sempre use `?` para passar parâmetros e evitar SQL Injection.
+     */
+    async relatorioAlugueisSqlPuro(cidade?: string): Promise<any[]> {
+        const params: any[] = [];
+        let filtroCidade = '';
+
+        if (cidade) {
+            filtroCidade = 'WHERE u.CIDADE LIKE ?';
+            params.push(`%${cidade}%`);
+        }
+
+        const sql = `
+            SELECT
+                u.ID AS ID_USUARIO,
+                p.NOME AS NOME_PESSOA,
+                p.PAIS,
+                u.EMAIL,
+                u.CIDADE,
+                COUNT(a.ID) AS TOTAL_ALUGUEIS
+            FROM usuario u
+            LEFT JOIN pessoa p ON p.ID = u.IDPESSOA
+            LEFT JOIN aluguel a ON a.IDUSUARIO = u.ID
+            ${filtroCidade}
+            GROUP BY u.ID, p.NOME, p.PAIS, u.EMAIL, u.CIDADE
+            ORDER BY TOTAL_ALUGUEIS DESC, p.NOME ASC
+        `;
+
+        return this.usuarioRepository.query(sql, params);
     }
 }
