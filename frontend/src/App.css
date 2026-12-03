@@ -134,6 +134,93 @@
   color: white;
 }
 
+.user-avatar-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--accent-gold);
+  background: var(--bg-input);
+}
+
+/* Upload e visualização de fotos de perfil */
+.photo-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem;
+  background: var(--bg-input);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  flex-wrap: wrap;
+}
+
+.photo-preview-circle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.photo-upload-controls {
+  flex: 1;
+  min-width: 200px;
+}
+
+.profile-header-box {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.profile-avatar-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.profile-avatar-lg {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent-gold);
+  box-shadow: var(--shadow-md);
+  background: var(--bg-card);
+}
+
+.table-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-input);
+  display: block;
+  transition: var(--transition);
+}
+
+.table-avatar:hover {
+  transform: scale(1.12);
+  border-color: var(--primary);
+}
+
+.photo-id-hint {
+  display: inline-block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-family: monospace;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  margin-top: 0.25rem;
+}
+
 /* ==========================================================================
    BOTOES & ELEMENTOS INTERATIVOS
    ========================================================================== */

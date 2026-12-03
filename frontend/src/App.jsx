@@ -63,6 +63,16 @@ export function App() {
     setTelaAtual('filmes');
   };
 
+  // Atualiza dados do usuário logado (ex.: após trocar a foto de perfil)
+  const handleUsuarioAtualizado = (novosDados) => {
+    setUsuarioLogado((anterior) => {
+      if (!anterior) return anterior;
+      const atualizado = { ...anterior, ...novosDados };
+      localStorage.setItem('locadora_usuario_logado', JSON.stringify(atualizado));
+      return atualizado;
+    });
+  };
+
   // Manipulador de Logout
   const handleLogout = () => {
     setUsuarioLogado(null);
@@ -99,7 +109,10 @@ export function App() {
       <main className="main-content">
         {/* Cenário 1: Usuário logado -> Exibe Painel de Filmes */}
         {usuarioLogado && telaAtual === 'filmes' && (
-          <PainelFilmes usuarioLogado={usuarioLogado} />
+          <PainelFilmes
+            usuarioLogado={usuarioLogado}
+            onUsuarioAtualizado={handleUsuarioAtualizado}
+          />
         )}
 
         {/* Cenário 2: Tela de Cadastro de Usuário */}
@@ -125,7 +138,7 @@ export function App() {
           <strong>CineLocadora Frontend</strong> • Exemplo Didático para Turma de Iniciantes (React + Fetch API)
         </p>
         <p style={{ marginTop: '0.35rem' }}>
-          Integrado com API NestJS em <code>http://localhost:3000</code> (Rotas: <code>/usuarios</code> e <code>/filmes</code>)
+          Integrado com API NestJS em <code>http://localhost:3000</code> (Rotas: <code>/usuarios</code>, <code>/filmes</code> e <code>/files</code>)
         </p>
       </footer>
     </div>

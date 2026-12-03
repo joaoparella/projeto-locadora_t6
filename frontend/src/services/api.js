@@ -2,14 +2,16 @@
  * ============================================================================
  * SERVIÇO DE COMUNICAÇÃO COM A API (FETCH)
  * ============================================================================
- * Este arquivo centraliza todas as chamadas HTTP (GET, POST, DELETE, etc.)
+ * Este arquivo centraliza todas as chamadas HTTP (GET, POST, PUT, DELETE)
  * para a API NestJS rodando em http://localhost:3000.
- * 
+ *
  * Para alunos iniciantes:
  * - `fetch()` é uma função nativa do JavaScript para fazer requisições HTTP.
  * - `await` espera a resposta da API antes de continuar.
  * - `res.json()` converte a resposta recebida (que vem em texto JSON) para objeto JS.
- * - Sempre enviamos `headers: { 'Content-Type': 'application/json' }` ao enviar dados via POST/PUT.
+ * - Para JSON, enviamos `headers: { 'Content-Type': 'application/json' }`.
+ * - Para upload de arquivo (`FormData`), NÃO definimos `Content-Type` manualmente,
+ *   pois o navegador calcula o boundary de `multipart/form-data` automaticamente.
  */
 
 export function getApiBaseUrl() {
@@ -18,6 +20,53 @@ export function getApiBaseUrl() {
 
 export function setApiBaseUrl(url) {
   localStorage.setItem('locadora_api_url', url);
+}
+
+// ============================================================================
+// MÓDULO DE ARQUIVOS / FOTOS (POST /files e GET /files/:imgid)
+// ============================================================================
+
+/**
+ * Monta a URL completa da foto do usuário a partir do ID salvo na coluna FOTO.
+ * Se não houver ID, envia "padrao" para que a API devolva `upload/padrao.png`.
+ * @param {string | null | undefined} fotoId
+ */
+export function getFotoUrl(fotoId) {
+  const id = fotoId && fotoId.trim() ? encodeURIComponent(fotoId.trim()) : 'padrao';
+  return `${getApiBaseUrl()}/files/${id}`;
+}
+
+/**
+ * Envia um arquivo de imagem para a rota POST /files usando FormData.
+ * O campo enviado precisa se chamar "arquivo" (mesmo nome do FileInterceptor no NestJS).
+ * Retorna o ID (UUID) gerado pela API para ser salvo na coluna FOTO do usuário.
+ * @param {File} arquivo
+ * @returns {Promise<string>} ID do arquivo salvo no banco
+ */
+export async function apiUploadArquivo(arquivo) {
+  try {
+    const formData = new FormData();
+    formData.append('arquivo', arquivo);
+
+    const resposta = await fetch(`${getApiBaseUrl()}/files`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok || !dados.data) {
+      const mensagemErro = Array.isArray(dados.message)
+        ? dados.message.join(' | ')
+        : dados.message || 'Não foi possível enviar a foto.';
+      throw new Error(mensagemErro);
+    }
+
+    return dados.data;
+  } catch (erro) {
+    console.error('Erro na chamada apiUploadArquivo:', erro);
+    throw erro;
+  }
 }
 
 // ============================================================================
@@ -37,15 +86,14 @@ export async function apiLogin(email, senha) {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ email, senha }),
+      body: JSON.stringify({ EMAIL: email, SENHA: senha }),
     });
 
     const dados = await resposta.json();
 
     if (!resposta.ok) {
-      // Captura mensagens de erro do ValidationPipe do NestJS
-      const mensagemErro = Array.isArray(dados.message) 
-        ? dados.message.join(', ') 
+      const mensagemErro = Array.isArray(dados.message)
+        ? dados.message.join(', ')
         : dados.message || 'Erro ao efetuar login.';
       throw new Error(mensagemErro);
     }
@@ -62,16 +110,24 @@ export async function apiLogin(email, senha) {
 }
 
 /**
- * Cadastra um novo usuário no backend.
- * @param {Object} dadosUsuario { nome, idade, cidade, email, telefone, senha, endereco }
+ * Cadastra um novo usuário no backend (campos em MAIÚSCULO conforme DTO da API).
+ * @param {Object} dadosUsuario { NOME, NASCIMENTO?, PAIS?, CIDADE, EMAIL, TELEFONE, SENHA, ENDERECO, CEP?, FOTO? }
  */
 export async function apiCadastrarUsuario(dadosUsuario) {
   try {
-    // Garante que idade é enviada como Number para o class-validator do NestJS
     const payload = {
-      ...dadosUsuario,
-      idade: Number(dadosUsuario.idade),
+      NOME: dadosUsuario.NOME,
+      CIDADE: dadosUsuario.CIDADE,
+      EMAIL: dadosUsuario.EMAIL,
+      TELEFONE: dadosUsuario.TELEFONE,
+      SENHA: dadosUsuario.SENHA,
+      ENDERECO: dadosUsuario.ENDERECO,
     };
+
+    if (dadosUsuario.NASCIMENTO) payload.NASCIMENTO = dadosUsuario.NASCIMENTO;
+    if (dadosUsuario.PAIS) payload.PAIS = dadosUsuario.PAIS;
+    if (dadosUsuario.CEP) payload.CEP = dadosUsuario.CEP;
+    if (dadosUsuario.FOTO) payload.FOTO = dadosUsuario.FOTO;
 
     const resposta = await fetch(`${getApiBaseUrl()}/usuarios`, {
       method: 'POST',
@@ -93,6 +149,37 @@ export async function apiCadastrarUsuario(dadosUsuario) {
     return dados;
   } catch (erro) {
     console.error('Erro na chamada apiCadastrarUsuario:', erro);
+    throw erro;
+  }
+}
+
+/**
+ * Atualiza campos de um usuário existente via PUT /usuarios/:id (ex.: { FOTO: idArquivo }).
+ * @param {string} id
+ * @param {Object} dadosAtualizacao
+ */
+export async function apiAtualizarUsuario(id, dadosAtualizacao) {
+  try {
+    const resposta = await fetch(`${getApiBaseUrl()}/usuarios/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(dadosAtualizacao),
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      const mensagemErro = Array.isArray(dados.message)
+        ? dados.message.join(' | ')
+        : dados.message || 'Não foi possível atualizar o usuário.';
+      throw new Error(mensagemErro);
+    }
+
+    return dados;
+  } catch (erro) {
+    console.error('Erro na chamada apiAtualizarUsuario:', erro);
     throw erro;
   }
 }
@@ -132,7 +219,7 @@ export async function apiListarFilmes() {
       throw new Error(dados.message || 'Erro ao consultar filmes.');
     }
 
-    return dados.filmes || [];
+    return Array.isArray(dados.filmes) ? dados.filmes : [];
   } catch (erro) {
     console.error('Erro na chamada apiListarFilmes:', erro);
     throw erro;
@@ -141,16 +228,16 @@ export async function apiListarFilmes() {
 
 /**
  * Cadastra um novo filme na API.
- * @param {Object} dadosFilme { nome, duracao, sinopse, ano }
+ * @param {Object} dadosFilme { nome, duracao, sinopse, ano, genero }
  */
 export async function apiCadastrarFilme(dadosFilme) {
   try {
-    // Atenção alunos: no NestJS criamos o DTO esperando duracao e ano como number (@IsNumber)
     const payload = {
-      nome: dadosFilme.nome.trim(),
-      duracao: Number(dadosFilme.duracao),
-      sinopse: dadosFilme.sinopse.trim(),
-      ano: Number(dadosFilme.ano),
+      NOME: dadosFilme.nome.trim(),
+      DURACAO: Number(dadosFilme.duracao),
+      SINOPSE: dadosFilme.sinopse.trim(),
+      ANO: Number(dadosFilme.ano),
+      GENERO: dadosFilme.genero || 'ACAO',
     };
 
     const resposta = await fetch(`${getApiBaseUrl()}/filmes`, {
@@ -205,7 +292,7 @@ export async function apiRemoverFilme(id) {
  */
 export async function apiVerificarConexao() {
   try {
-    const resposta = await fetch(`${getApiBaseUrl()}/filmes`, { method: 'GET' });
+    const resposta = await fetch(`${getApiBaseUrl()}/usuarios`, { method: 'GET' });
     return resposta.ok;
   } catch {
     return false;

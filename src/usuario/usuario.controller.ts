@@ -8,22 +8,23 @@ import { ApiCreatedResponse, ApiOperation, ApiQuery, ApiTags } from "@nestjs/swa
 
 @ApiTags('usuarios')
 @Controller('/usuarios')
-export class UsuarioController{  
-    constructor(private usuarios:usuariosCadastrados){
-        
+export class UsuarioController {
+    constructor(private usuarios: usuariosCadastrados) {
+
     }
 
     @Post('/login')
-    async loginUsuario(@Body() login:LoginUsuarioDTO){
+    async loginUsuario(@Body() login: LoginUsuarioDTO) {
         const usuario = await this.usuarios.validaLogin(login.EMAIL, login.SENHA);
-        if (usuario){
+        if (usuario) {
             return {
                 message: "Login efetuado com sucesso",
                 usuario: {
                     ID: usuario.ID,
                     NOME: usuario.pessoa?.NOME,
                     EMAIL: usuario.EMAIL,
-                    CIDADE: usuario.CIDADE
+                    CIDADE: usuario.CIDADE,
+                    FOTO: usuario.FOTO
                 }
             };
         } else {
@@ -35,8 +36,8 @@ export class UsuarioController{
     }
 
     @Post()
-    @ApiCreatedResponse({description:'Retorno que foi cadastrado usuário com sucesso'})
-    async cadastroUsuario(@Body() dadosUsuario: criaUsuarioDTO){
+    @ApiCreatedResponse({ description: 'Retorno que foi cadastrado usuário com sucesso' })
+    async cadastroUsuario(@Body() dadosUsuario: criaUsuarioDTO) {
         /*// let erros:string[] = []
         // if(!(dadosUsuario.id)){
         //     erros.push("id não preenchido")
@@ -69,26 +70,26 @@ export class UsuarioController{
         //         id:null
         //     }
         // }*/
-        
+
 
         let retorno = await this.usuarios.adicionaUsuario(dadosUsuario);
-        if (retorno){
+        if (retorno) {
             return {
-                message:"cadastro efetuado com sucesso",
-                id:retorno
+                message: "cadastro efetuado com sucesso",
+                id: retorno
             }
-        }else{
+        } else {
             return {
-                message:"cadastro não efetuado",
-                id:null
+                message: "cadastro não efetuado",
+                id: null
             }
         }
     }
 
     @Get()
-    async retornarUsuarios(){
+    async retornarUsuarios() {
         return {
-            message:"Consulta efetuada",
+            message: "Consulta efetuada",
             usuarios: await this.usuarios.retornaUsuarios()
         }
     }
@@ -96,7 +97,7 @@ export class UsuarioController{
     @Get('/relatorio/por-cidade')
     @ApiOperation({ summary: 'Relatório 1 (Repository.find + Like + select): usuários filtrados por cidade' })
     @ApiQuery({ name: 'cidade', required: false, example: 'BAURU' })
-    async relatorioPorCidade(@Query('cidade') cidade?: string){
+    async relatorioPorCidade(@Query('cidade') cidade?: string) {
         return {
             metodo: 'Repository.find()',
             dados: await this.usuarios.relatorioPorCidade(cidade)
@@ -107,7 +108,7 @@ export class UsuarioController{
     @ApiOperation({ summary: 'Relatório 2 (QueryBuilder + leftJoinAndSelect + filtros dinâmicos): usuários com dados de pessoa' })
     @ApiQuery({ name: 'pais', required: false, example: 'BRASIL' })
     @ApiQuery({ name: 'nome', required: false, example: 'JOAO' })
-    async relatorioCompleto(@Query('pais') pais?: string, @Query('nome') nome?: string){
+    async relatorioCompleto(@Query('pais') pais?: string, @Query('nome') nome?: string) {
         return {
             metodo: 'QueryBuilder (getMany)',
             dados: await this.usuarios.relatorioCompletoQueryBuilder(pais, nome)
@@ -116,7 +117,7 @@ export class UsuarioController{
 
     @Get('/relatorio/por-pais')
     @ApiOperation({ summary: 'Relatório 3 (QueryBuilder + GROUP BY + COUNT + getRawMany): total de usuários por país' })
-    async relatorioPorPais(){
+    async relatorioPorPais() {
         return {
             metodo: 'QueryBuilder (GROUP BY + getRawMany)',
             dados: await this.usuarios.relatorioAgrupadoPorPais()
@@ -127,7 +128,7 @@ export class UsuarioController{
     @ApiOperation({ summary: 'Relatório 4 (QueryBuilder + paginação + getManyAndCount): usuários com assinatura ativa' })
     @ApiQuery({ name: 'pagina', required: false, example: 1 })
     @ApiQuery({ name: 'limite', required: false, example: 10 })
-    async relatorioAssinaturasAtivas(@Query('pagina') pagina?: string, @Query('limite') limite?: string){
+    async relatorioAssinaturasAtivas(@Query('pagina') pagina?: string, @Query('limite') limite?: string) {
         return {
             metodo: 'QueryBuilder (getManyAndCount + paginação)',
             ...(await this.usuarios.relatorioAssinaturasAtivas(
@@ -140,7 +141,7 @@ export class UsuarioController{
     @Get('/relatorio/sql-puro')
     @ApiOperation({ summary: 'Relatório 5 (SQL puro com repository.query): usuários + pessoa + total de aluguéis' })
     @ApiQuery({ name: 'cidade', required: false, example: 'BAURU' })
-    async relatorioSqlPuro(@Query('cidade') cidade?: string){
+    async relatorioSqlPuro(@Query('cidade') cidade?: string) {
         return {
             metodo: 'SQL Puro (repository.query)',
             dados: await this.usuarios.relatorioAlugueisSqlPuro(cidade)
@@ -148,41 +149,41 @@ export class UsuarioController{
     }
 
     @Get('/:id')
-    async retornarUsuarioID(@Param('id') id: string){
-       // fazer consulta por id
-       let resultado = await this.usuarios.retornaUsuarioID(id);
+    async retornarUsuarioID(@Param('id') id: string) {
+        // fazer consulta por id
+        let resultado = await this.usuarios.retornaUsuarioID(id);
 
-       if (resultado){
+        if (resultado) {
             return {
-                message:"usuario localizado",
-                id:resultado
+                message: "usuario localizado",
+                id: resultado
             }
-        }else{
+        } else {
             return {
-                message:"usuario não localizado",
-                id:null
+                message: "usuario não localizado",
+                id: null
             }
         }
     }
 
     @Put('/:id')
-    async atualizaUsuario(@Param('id') id: string, @Body() novosDados:alteraUsuarioDTO){
-        const retorno = await this.usuarios.atualizaUsuario(id,novosDados)
-        if (retorno){
+    async atualizaUsuario(@Param('id') id: string, @Body() novosDados: alteraUsuarioDTO) {
+        const retorno = await this.usuarios.atualizaUsuario(id, novosDados)
+        if (retorno) {
             return {
-                message:"usuario atualizado",
-                id:retorno
+                message: "usuario atualizado",
+                id: retorno
             }
-        }else{
+        } else {
             return {
-                message:"usuario não atualizado",
-                id:null
+                message: "usuario não atualizado",
+                id: null
             }
         }
     }
 
     @Delete('/:id')
-    async removeUsuario(@Param('id') id: string){
+    async removeUsuario(@Param('id') id: string) {
         const usuarioRemovido = await this.usuarios.apagaUsuario(id)
         return {
             usuario: usuarioRemovido,

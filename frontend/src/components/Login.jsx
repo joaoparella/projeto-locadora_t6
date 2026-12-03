@@ -16,10 +16,10 @@ export function Login({ onLoginSucesso, irParaCadastro }) {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(null);
 
-  // Função para preencher automaticamente dados de teste
+  // Função para preencher automaticamente dados de teste (usuário fictício no banco)
   const preencherDemo = () => {
-    setEmail('admin@senac.br');
-    setSenha('123456');
+    setEmail('ana.mendes@locadora.edu.br');
+    setSenha('Aluno@2026!');
     setErro(null);
   };
 
@@ -60,7 +60,7 @@ export function Login({ onLoginSucesso, irParaCadastro }) {
         <div className="demo-credentials-box">
           <div className="demo-credentials-text">
             <strong>Credenciais de Teste:</strong><br />
-            admin@senac.br / senha: 123456
+            ana.mendes@locadora.edu.br / senha: Aluno@2026!
           </div>
           <button 
             type="button" 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { getApiBaseUrl, setApiBaseUrl } from '../services/api';
+import { getApiBaseUrl, getFotoUrl, setApiBaseUrl } from '../services/api';
 
 /**
  * Componente Navbar (Barra de Navegação Superior)
@@ -50,12 +50,14 @@ export function Navbar({ usuarioLogado, telaAtual, setTelaAtual, onLogout, apiOn
 
           {usuarioLogado ? (
             <>
-              {/* Informações do usuário autenticado */}
-              <div className="user-chip" title={usuarioLogado.email}>
-                <span className="user-avatar">
-                  {usuarioLogado.nome ? usuarioLogado.nome.charAt(0).toUpperCase() : 'U'}
-                </span>
-                <span>{usuarioLogado.nome}</span>
+              {/* Informações do usuário autenticado com foto vinda de GET /files/:imgid */}
+              <div className="user-chip" title={usuarioLogado.EMAIL || usuarioLogado.email}>
+                <img
+                  src={getFotoUrl(usuarioLogado.FOTO)}
+                  alt={usuarioLogado.NOME || usuarioLogado.nome || 'Foto do usuário'}
+                  className="user-avatar-img"
+                />
+                <span>{usuarioLogado.NOME || usuarioLogado.nome || usuarioLogado.EMAIL}</span>
               </div>
 
               {/* Botão de Sair (Logout) */}

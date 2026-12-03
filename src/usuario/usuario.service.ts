@@ -233,7 +233,11 @@ export class usuariosCadastrados {
             qb.andWhere('p.NOME LIKE :nome', { nome: `%${nome}%` });
         }
 
-        return qb.orderBy('p.NOME', 'ASC').getMany();
+        //order by
+        qb.orderBy('p.NOME', 'ASC');
+
+
+        return qb.getMany();
     }
 
     /**
